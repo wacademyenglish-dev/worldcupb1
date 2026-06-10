@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>WOLF LABS | The Business of Football (B1)</title>
+    
+    <!-- Fonts: Rajdhani (Sports HUD), Inter (Clean UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgBase: '#050B14',       /* Deep Broadcast Blue */
+                        panelDark: '#0A152A',    /* Dark HUD */
+                        panelHover: '#13284A',   /* Lighter HUD */
+                        textMain: '#F8FAFC',     /* White */
+                        textMuted: '#64748B',    /* Slate */
+                        accentNeon: '#00F0FF',   /* Analytics Cyan */
+                        accentGreen: '#39FF14',  /* Pitch Green */
+                        accentRed: '#FF003C',    /* Alert Red */
+                        accentGold: '#FFD700'    /* Trophy Gold */
+                    },
+                    fontFamily: {
+                        epic: ['"Rajdhani"', 'sans-serif'],
+                        ui: ['"Inter"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { 
+            background-color: #050B14; color: #F8FAFC; overflow: hidden; font-family: 'Inter', sans-serif; 
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(0, 240, 255, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(255, 0, 60, 0.05), transparent 25%);
+        }
+        
+        .ws-panel { 
+            background: rgba(10, 21, 42, 0.7); 
+            backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 240, 255, 0.1); 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
+        }
+        
+        /* Immersive Shift Class (Breaking News) */
+        body.immersive-shift { background-color: #1A0505; }
+        body.immersive-shift .ws-panel { border-color: rgba(255, 0, 60, 0.4); box-shadow: 0 10px 40px rgba(255, 0, 60, 0.2); }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #13284A; border-radius: 10px; }
+
+        @keyframes fadeOut { to { opacity: 0; pointer-events: none; } }
+        .fade-out { animation: fadeOut 0.8s forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        @keyframes damageShake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-15px); } 40%, 80% { transform: translateX(15px); } }
+        .damage-shake { animation: damageShake 0.4s ease-in-out; }
+        
+        /* Analytics Chart Aesthetic */
+        .chart-bar { transition: height 1s cubic-bezier(0.4, 0, 0.2, 1); }
+        .stat-glow { text-shadow: 0 0 10px currentColor; }
+
+        /* The Boardroom Screen */
+        .boardroom-screen {
+            background: #000; border: 4px solid #13284A; border-radius: 8px; position: relative; overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.1), inset 0 0 30px rgba(0, 240, 255, 0.1);
+        }
+        .boardroom-screen::after {
+            content: ""; position: absolute; inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.2) 2px, rgba(0,0,0,0.2) 4px);
+            pointer-events: none;
+        }
+
+        .btn-hud { 
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.1), rgba(0, 240, 255, 0.05));
+            color: #00F0FF; border: 1px solid #00F0FF; font-family: 'Rajdhani', sans-serif; 
+            text-transform: uppercase; font-weight: 700; letter-spacing: 0.1em; transition: all 0.3s; 
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.1) inset;
+        }
+        .btn-hud:hover { background: #00F0FF; color: #050B14; box-shadow: 0 0 20px rgba(0, 240, 255, 0.4); }
+
+        .teacher-drawer { position: fixed; top: 0; right: -400px; width: 400px; height: 100vh; background: rgba(5, 11, 20, 0.95); backdrop-filter: blur(20px); z-index: 200; transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1); border-left: 1px solid #00F0FF; box-shadow: -10px 0 30px rgba(0,0,0,0.8); }
+        .teacher-drawer.open { right: 0; }
+
+        .lever-track { width: 140px; height: 48px; background: #0A152A; border-radius: 24px; position: relative; cursor: pointer; border: 2px solid #13284A; }
+        .lever-thumb { width: 56px; height: 40px; background: #64748B; border-radius: 20px; position: absolute; top: 2px; left: 4px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .lever-track.toggled .lever-thumb { left: 76px; background: #00F0FF; box-shadow: 0 0 15px rgba(0, 240, 255, 0.6); }
+
+        .progress-bar-fill { transition: width 0.3s ease; }
+    </style>
+</head>
+<body class="flex flex-col h-screen select-none relative">
+    
+    <!-- LOADING SCREEN -->
+    <div id="loading-screen" class="fixed inset-0 z-[1000] bg-bgBase flex flex-col items-center justify-center">
+        <div class="text-accentNeon text-7xl mb-8 animate-pulse"><i class="fa-solid fa-chart-line stat-glow"></i></div>
+        <h1 class="font-epic text-6xl text-textMain tracking-[0.2em] mb-2 uppercase">ANALYTICS ONLINE</h1>
+        <p class="font-ui text-accentNeon tracking-[0.3em] mb-12 font-bold uppercase text-xs">B1 Strategic Edition</p>
+        <button onclick="initializeSystem()" class="btn-hud px-16 py-4 rounded text-xl">ACCESS DASHBOARD</button>
+    </div>
+
+    <!-- DAMAGE OVERLAY -->
+    <div id="damage-overlay" class="fixed inset-0 z-[800] bg-accentRed/10 border-8 border-accentRed/40 opacity-0 pointer-events-none transition-opacity duration-100 flex items-center justify-center">
+        <div class="font-epic text-9xl text-accentRed opacity-30 tracking-widest stat-glow">DATA ERROR</div>
+    </div>
+
+    <!-- PRAISE OVERLAY -->
+    <div id="praise-overlay" class="fixed inset-0 z-[900] flex items-center justify-center pointer-events-none opacity-0">
+        <div id="praise-card" class="bg-panelDark border border-accentNeon px-20 py-8 rounded shadow-[0_0_50px_rgba(0,240,255,0.4)] text-center transform scale-50 transition-transform duration-300">
+            <h2 id="praise-text" class="font-epic text-6xl font-black uppercase tracking-[0.2em] text-accentNeon stat-glow mb-2">VALIDATED!</h2>
+            <p id="praise-sub" class="font-ui text-xs font-bold tracking-[0.4em] uppercase text-textMain">Analytics Updated</p>
+        </div>
+    </div>
+
+    <!-- TEACHER DRAWER (THE STUDIO) -->
+    <div id="teacher-panel" class="teacher-drawer p-8 flex flex-col">
+        <div class="flex justify-between items-center mb-8 border-b border-panelHover pb-4">
+            <h2 class="font-epic text-3xl text-accentNeon tracking-widest uppercase"><i class="fa-solid fa-satellite-dish mr-3"></i> The Studio</h2>
+            <button onclick="toggleTeacherPanel()" class="text-textMuted hover:text-accentNeon transition-colors"><i class="fa-solid fa-xmark text-3xl"></i></button>
+        </div>
+        <textarea id="teacher-notes" class="flex-1 bg-[#050B14] border border-[#13284A] p-5 font-epic text-xl text-textMain focus:outline-none focus:border-accentNeon resize-none mb-8 rounded" placeholder="> Input analyst performance metrics..."></textarea>
+        <div class="space-y-4">
+            <p class="font-ui text-xs text-textMuted tracking-[0.3em] uppercase text-center font-bold">Director Commends</p>
+            <button onclick="triggerPraise('SHARP ANALYSIS!', 'Grammar Validated')" class="w-full py-4 bg-transparent border border-accentGreen text-accentGreen hover:bg-accentGreen hover:text-bgBase transition-all font-epic text-xl tracking-widest uppercase shadow-[0_0_10px_rgba(57,255,20,0.2)_inset]">Commend: Grammar</button>
+            <button onclick="triggerPraise('EXPERT INSIGHT!', 'Vocab Validated')" class="w-full py-4 bg-transparent border border-accentGold text-accentGold hover:bg-accentGold hover:text-bgBase transition-all font-epic text-xl tracking-widest uppercase shadow-[0_0_10px_rgba(255,215,0,0.2)_inset]">Commend: Vocab</button>
+        </div>
+    </div>
+
+    <!-- TOP HUD -->
+    <header class="h-24 bg-[#050B14] border-b border-[#13284A] z-100 flex items-center justify-between px-8 shrink-0 relative z-40">
+        <div class="flex items-center gap-8">
+            <div id="health-bar" class="flex gap-3 text-xl text-accentRed">
+                <i class="fa-solid fa-database" id="hp-1"></i><i class="fa-solid fa-database" id="hp-2"></i><i class="fa-solid fa-database" id="hp-3"></i>
+            </div>
+            <div class="flex flex-col border-l border-[#13284A] pl-6">
+                <span class="font-ui text-[9px] text-textMuted uppercase tracking-[0.3em] font-bold">Accuracy Rating</span>
+                <span id="xp-counter" class="font-epic text-2xl text-accentNeon stat-glow tracking-wider leading-none">0000</span>
+            </div>
+        </div>
+        <div class="absolute left-1/2 -translate-x-1/2 text-center bg-panelDark px-8 py-2 border border-[#13284A] rounded-b shadow-[0_5px_15px_rgba(0,240,255,0.05)] border-t-0">
+            <p id="hud-name" class="font-epic text-2xl text-textMain tracking-[0.2em] uppercase">GUEST_ANALYST</p>
+            <p class="font-ui text-[9px] text-accentGold tracking-widest uppercase mt-1 font-bold">B1 Executive Division</p>
+        </div>
+        <div class="flex items-center gap-4">
+            <button onclick="toggleFullScreen()" class="w-12 h-12 bg-panelDark border border-[#13284A] flex items-center justify-center rounded text-textMuted hover:border-accentNeon hover:text-accentNeon transition-colors" title="Full Screen"><i class="fa-solid fa-expand text-lg" id="fs-icon"></i></button>
+            <button onclick="toggleTeacherPanel()" class="font-epic text-lg text-bgBase bg-accentNeon tracking-[0.2em] uppercase px-6 py-2.5 rounded hover:shadow-[0_0_20px_rgba(0,240,255,0.5)] transition-all"><i class="fa-solid fa-podcast mr-2"></i> Studio</button>
+        </div>
+    </header>
+
+    <!-- MAIN ARENA -->
+    <main id="arena" class="flex-1 relative overflow-y-auto overflow-x-hidden flex items-center justify-center p-4 md:p-8">
+        <div id="step-container" class="w-full max-w-5xl transition-all duration-300 relative z-10 h-full flex flex-col justify-center pb-20"></div>
+    </main>
+
+    <!-- BOTTOM NAVIGATION -->
+    <footer class="h-20 bg-[#050B14] border-t border-[#13284A] z-100 flex items-center justify-between px-8 shrink-0 relative z-40">
+        <div class="w-1/3">
+            <div class="w-full bg-[#0A152A] h-1.5 rounded-full overflow-hidden">
+                <div id="progress-fill" class="h-full bg-accentNeon transition-all duration-500" style="width: 4%; box-shadow: 0 0 10px rgba(0,240,255,0.8);"></div>
+            </div>
+        </div>
+        <div class="w-1/3 text-center">
+            <span id="page-counter" class="font-epic text-textMuted text-lg tracking-[0.4em] uppercase">PAGE 01 / 25</span>
+        </div>
+        <div class="w-1/3 flex justify-end gap-6">
+            <button id="btn-prev" onclick="nav(-1)" class="w-10 h-10 flex items-center justify-center text-textMuted border border-[#13284A] rounded-full hover:border-accentNeon hover:text-accentNeon disabled:opacity-20 transition-all"><i class="fa-solid fa-chevron-left"></i></button>
+            <button id="btn-next" onclick="nav(1)" class="w-10 h-10 flex items-center justify-center text-bgBase bg-accentNeon rounded-full hover:scale-110 shadow-[0_0_15px_rgba(0,240,255,0.4)] disabled:opacity-20 disabled:hover:scale-100 transition-all"><i class="fa-solid fa-chevron-right text-sm"></i></button>
+        </div>
+    </footer>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        let state = { step: 0, hp: 3, xp: 0, studentName: "GUEST_ANALYST", mechanics: {} };
+
+        // UI HELPER: Broadcast Prompt
+        const buildSpeakingPrompt = (q, starter) => {
+            if(!q) return '';
+            return `
+                <div class="mt-8 fade-in max-w-2xl mx-auto ws-panel border-l-4 border-accentNeon p-8 shadow-2xl relative overflow-hidden">
+                    <div class="absolute -right-4 -bottom-4 text-8xl text-bgBase opacity-40"><i class="fa-solid fa-satellite-dish"></i></div>
+                    <div class="flex items-center gap-3 mb-4 border-b border-[#13284A] pb-3">
+                        <span class="bg-accentNeon/20 text-accentNeon font-ui text-[10px] font-bold tracking-[0.3em] uppercase px-3 py-1 rounded">ON AIR: DIRECTOR Q</span>
+                    </div>
+                    <p class="font-epic text-3xl text-textMain mb-4 relative z-10 leading-snug">"${q}"</p>
+                    <p class="font-ui text-textMuted text-sm tracking-widest relative z-10 font-bold border-l-2 border-accentGold pl-4">"${starter}"</p>
+                </div>`;
+        };
+
+        // --- LESSON DATA (B1 ANALYTICS LEVEL) ---
+        const lesson = [
+            // ACT I: Briefing & Setup
+            { type: 'cover', title: 'THE BUSINESS OF FOOTBALL', subtitle: 'Global Impact Analysis', desc: 'B1 Level. Master Modals of Deduction (Might, Must), Conditionals, and Critical Sports Vocabulary.', icon: 'fa-chart-pie' },
+            { type: 'idReg', title: 'ANALYST REGISTRATION', desc: 'Enter your credentials to access the broadcast dashboard.' },
+            
+            // NEW MECHANIC: The Hot Take
+            { type: 'hotTake', title: 'PRE-MATCH ANALYSIS', q: 'Is hosting a World Cup actually good for a country\'s economy?', 
+              opt1: 'Yes, it brings tourism and money.', opt2: 'No, stadiums cost too much.', 
+              followUpQ: 'Defend your hot take to the panel.', starter: '"I believe hosting the World Cup is/isn\'t a good idea because..."' },
+            { type: 'debate', title: 'THE BRAZILIAN PRESSURE', q: 'Brazil is the only Pentacampeão. Do you think the pressure to always win hurts the players?', starter: '"I think the pressure might..."' },
+            
+            // ACT II: Input & Data Gathering
+            { type: 'matchVocab', title: 'DATA GLOSSARY', pairs: [{w:'Infrastructure', d:'Basic systems like roads, trains, and stadiums.'}, {w:'Revenue', d:'Money that a business or country makes.'}, {w:'Underdog', d:'A team that is not expected to win.'}] },
+            
+            { type: 'dataBrief', title: 'FINANCIAL REPORT 2026', stat1: '$14 Billion', label1: 'Expected Revenue', stat2: '48', label2: 'Teams Competing',
+              text: 'The 2026 World Cup <span class="text-accentNeon font-bold">might</span> be the most profitable event in history. However, some economists warn that building new <span class="text-accentGold font-bold">infrastructure</span> <span class="text-accentNeon font-bold">could</span> put cities in debt. Are the massive stadiums worth the cost for just 4 games?', 
+              followUpQ: 'If a city builds a huge stadium for the World Cup, what can they do with it after the tournament?', starter: '"After the tournament, they could use the stadium for..."' },
+              
+            { type: 'dataBrief', title: 'THE 6TH STAR QUEST', stat1: '2002', label1: 'Last Title Won', stat2: '5', label2: 'World Cup Titles',
+              text: 'Brazil has a legendary history, but they haven\'t won since 2002. Fans say they <span class="text-accentNeon font-bold">must</span> win soon, or the legacy will fade. If Brazil <span class="text-accentGold font-bold">wins</span> in 2026, it <span class="text-accentGold font-bold">will</span> solidify their status forever. If they <span class="text-accentGold font-bold">lose</span>, the pressure <span class="text-accentGold font-bold">will</span> be unbearable.', 
+              followUpQ: 'Which team do you think MIGHT surprise everyone in 2026 (an underdog)?', starter: '"I think [Team] might surprise us because..."' },
+
+            { type: 'tacticalBoard', title: 'SYNTAX FORMATION 1', blocks: ['The', 'new', 'stadiums', 'cost', 'too', 'much'], correct: 'The new stadiums cost too much', followUpQ: 'How else could governments spend that money?', starter: '"They could spend the money on..."' },
+
+            // ACT III: Grammar Shift (Modals of Deduction & Conditionals)
+            { type: 'shift', title: 'BREAKING NEWS', desc: 'A key player is injured! To analyze uncertain situations, use Modals of Deduction (Might, Could, Must, Can\'t). To predict the future, use the First Conditional.', bg: 'immersive-shift' },
+            
+            { type: 'lever', title: 'ANALYTICS: DEDUCTION', conceptA: '100% Certain (Fact)', textA: 'Brazil IS the favorite to win.', conceptB: '50% Certain (Guess)', textB: 'Brazil MIGHT BE the favorite to win.', rule: 'Use MIGHT or COULD when you are guessing or analyzing possibilities.' },
+            { type: 'lever', title: 'ANALYTICS: PREDICTIONS', conceptA: 'Present Fact', textA: 'They play well in the heat.', conceptB: 'First Conditional', textB: 'IF they play well, they WILL win.', rule: 'First Conditional: IF + Present Simple, WILL + Verb.' },
+            
+            // The VAR Monitors (B1 Level)
+            { type: 'mcqVar', title: 'VAR ANALYSIS 1', q: 'The team looks very tired today. They ___ win this match.', options: ['must', 'might not', 'will absolutely'], correct: 1, followUpQ: 'If a team is very tired, what should the coach do?', starter: '"If the team is tired, the coach should..."' },
+            { type: 'mcqVar', title: 'VAR ANALYSIS 2', q: '___ they win the semi-final, they will play in New York.', options: ['When', 'If', 'Might'], correct: 1, followUpQ: 'If you win a lot of money tomorrow, where will you travel?', starter: '"If I win a lot of money, I will..."' },
+            
+            { type: 'rapidFire', title: 'STUDIO DEBATE', q: 'Quick! Give me one reason why a big team MIGHT lose to an underdog!', instruction: 'Use "MIGHT" or "COULD" out loud before the timer runs out!' },
+
+            // ACT IV: Field Simulation (Output)
+            { type: 'qRoulette', title: 'ECONOMY ROULETTE', instruction: 'Spin to analyze the business of sports.', 
+              questions: ['How do countries make revenue from the World Cup?', 'If a ticket costs $500, is it fair for local fans?', 'What happens to the infrastructure after the event?', 'Why do big brands pay millions to sponsor teams?'] },
+            { type: 'qRoulette', title: 'PREDICTION ROULETTE', instruction: 'Spin to predict the tournament outcome (Use Might/Will).', 
+              questions: ['Who do you think will win in 2026?', 'Which player could be the star of the tournament?', 'If Brazil plays France, who will win?', 'Might an underdog win the World Cup?'] },
+            
+            { type: 'tacticalBoard', title: 'SYNTAX FORMATION 2', blocks: ['If', 'they', 'win', 'they', 'will', 'celebrate'], correct: 'If they win they will celebrate', followUpQ: 'How do fans usually celebrate in your country?', starter: '"In my country, they usually..."' },
+            
+            // NEW MECHANIC: The Boardroom Pitch
+            { type: 'boardroomPitch', title: 'THE SPONSORSHIP PITCH', investor: 'Nike Executives', prompt: 'Convince the executives to sponsor the Brazilian team.', q: 'Why should we invest 50 million dollars in the Brazilian team for 2026? What if they lose?' },
+            { type: 'boardroomPitch', title: 'THE MAYOR\'S DILEMMA', investor: 'City Council', prompt: 'Defend building a new stadium in your city.', q: 'The citizens are angry about the cost of the new stadium. How will this infrastructure help our city long-term?' },
+            
+            // ACT V: Wrap-up & Reflection
+            { type: 'crossroads', title: 'THE EXECUTIVE CHOICE', dilemma: 'You are the FIFA President. Do you keep the World Cup at 32 teams (higher quality matches) or expand it to 48 teams (more money and inclusion, but lower quality)?', opt1: '32 Teams (Quality)', opt2: '48 Teams (Money)' },
+
+            { type: 'debate', title: 'DEEP THOUGHT: CORRUPTION', q: 'Mega sports events often face accusations of corruption and wasted money. Can this be fixed?', starter: '"I think this could/can\'t be fixed because..."' },
+            { type: 'debate', title: 'DEEP THOUGHT: THE HEXA', q: 'Does Brazil rely too much on its past legacy (The 5 Stars)? Do they need to change their strategy to win the Hexa?', starter: '"If Brazil wants to win the Hexa, they must..."' },
+            { type: 'debate', title: 'DEEP THOUGHT: UNIFICATION', q: 'Despite the business and politics, does the World Cup still unite the world?', starter: '"I believe the World Cup might/does unite people because..."' },
+            { type: 'homework', title: 'BROADCAST COMPLETE', desc: 'The studio is going offline. Download the Analytics App to review the data.', appName: 'Fan Syntax App B1' },
+            { type: 'curtain', title: 'LEAD ANALYST', desc: 'You mastered Modals of Deduction, Conditionals, and Sports Business Analysis!' }
+        ];
+
+        // --- CORE FUNCTIONS ---
+        function initializeSystem() { document.getElementById('loading-screen').classList.add('fade-out'); loadNotes(); render(); }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {});
+                document.getElementById('fs-icon').classList.replace('fa-expand', 'fa-compress');
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                    document.getElementById('fs-icon').classList.replace('fa-compress', 'fa-expand');
+                }
+            }
+        }
+
+        function updateHUD() {
+            for(let i=1; i<=3; i++) {
+                const heart = document.getElementById(`hp-${i}`);
+                heart.style.opacity = (i <= state.hp) ? "1" : "0.2";
+            }
+            document.getElementById('hud-name').innerText = state.studentName;
+            document.getElementById('xp-counter').innerText = String(state.xp).padStart(4, '0');
+            
+            const total = lesson.length;
+            document.getElementById('page-counter').innerText = `PAGE ${String(state.step + 1).padStart(2, '0')} / ${total}`;
+            document.getElementById('progress-fill').style.width = `${((state.step + 1) / total) * 100}%`;
+            
+            document.getElementById('btn-prev').disabled = state.step === 0;
+            document.getElementById('btn-next').disabled = state.step === total - 1;
+            
+            if(lesson[state.step].bg === 'immersive-shift') document.body.classList.add('immersive-shift');
+            else document.body.classList.remove('immersive-shift');
+        }
+
+        function nav(dir) { 
+            let n = state.step + dir; 
+            if(n >= 0 && n < lesson.length) { 
+                state.step = n; 
+                render(); 
+            } 
+        }
+
+        function takeDamage() {
+            if(state.hp > 0) state.hp--;
+            const overlay = document.getElementById('damage-overlay');
+            overlay.classList.replace('opacity-0', 'opacity-100');
+            document.getElementById('arena').classList.add('damage-shake');
+            updateHUD();
+            setTimeout(() => { overlay.classList.replace('opacity-100', 'opacity-0'); document.getElementById('arena').classList.remove('damage-shake'); }, 400);
+        }
+
+        function triggerPraise(mainText = 'VALIDATED!', subText = 'DATA UPDATED') {
+            const overlay = document.getElementById('praise-overlay');
+            const card = document.getElementById('praise-card');
+            document.getElementById('praise-text').innerText = mainText; document.getElementById('praise-sub').innerText = subText;
+            state.xp += 100; updateHUD();
+            
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            card.classList.remove('scale-50'); card.classList.add('scale-100');
+            
+            shootConfetti();
+            
+            setTimeout(() => {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                card.classList.remove('scale-100'); card.classList.add('scale-50');
+            }, 2000);
+        }
+
+        function toggleTeacherPanel() { document.getElementById('teacher-panel').classList.toggle('open'); }
+
+        const notesEl = document.getElementById('teacher-notes');
+        function loadNotes() { const saved = localStorage.getItem('wolfNotes_WorldCupB1'); if(saved) notesEl.value = saved; }
+        notesEl.addEventListener('input', () => { localStorage.setItem('wolfNotes_WorldCupB1', notesEl.value); });
+
+        // --- RENDER ENGINE ---
+        function render() {
+            const container = document.getElementById('step-container');
+            const d = lesson[state.step];
+            container.innerHTML = ''; updateHUD();
+            let content = '';
+
+            switch(d.type) {
+                case 'cover':
+                    content = `
+                        <div class="text-center fade-in flex flex-col items-center">
+                            <i class="fa-solid ${d.icon} text-7xl text-accentNeon mb-6 stat-glow"></i>
+                            <h1 class="font-epic text-6xl md:text-8xl text-textMain tracking-widest uppercase mb-4">${d.title}</h1>
+                            <h2 class="font-epic text-3xl text-accentGold tracking-widest uppercase mb-8 bg-[#13284A]/50 px-6 py-2 rounded-sm border border-accentGold inline-block">${d.subtitle}</h2>
+                            <p class="font-ui text-sm text-textMuted max-w-lg mx-auto ws-panel p-6 border-l-4 border-accentNeon">${d.desc}</p>
+                        </div>`;
+                    break;
+                case 'idReg':
+                    content = `
+                        <div class="text-center fade-in w-full max-w-xl mx-auto ws-panel p-16 border-t-4 border-accentNeon">
+                            <i class="fa-solid fa-fingerprint text-5xl text-accentNeon mb-6"></i>
+                            <h2 class="font-epic text-5xl text-textMain mb-4 tracking-widest uppercase">${d.title}</h2>
+                            <p class="font-ui text-textMuted text-sm font-bold mb-10 uppercase tracking-widest">${d.desc}</p>
+                            <div class="relative mb-12">
+                                <input type="text" id="id-input" class="w-full bg-[#050B14] border border-[#13284A] p-5 text-center font-epic text-4xl text-accentNeon focus:outline-none focus:border-accentNeon transition-colors uppercase rounded shadow-inner" placeholder="ENTER SURNAME">
+                            </div>
+                            <button onclick="registerID()" class="w-full btn-hud py-5 rounded text-xl">AUTHENTICATE</button>
+                        </div>`;
+                    break;
+                case 'hotTake':
+                    content = `
+                        <div class="w-full max-w-5xl mx-auto fade-in flex flex-col items-center">
+                            <p class="font-ui text-accentRed tracking-[0.3em] text-[10px] mb-4 uppercase font-bold border-b border-accentRed inline-block pb-1"><i class="fa-solid fa-fire mr-2"></i> ${d.title}</p>
+                            <h2 class="font-epic text-4xl text-textMain mb-10 tracking-widest uppercase text-center leading-snug">"${d.q}"</h2>
+                            
+                            <div class="flex flex-col md:flex-row w-full gap-8 mb-10">
+                                <button onclick="selectHotTake(this, true)" class="hot-take-btn flex-1 bg-panelDark border-2 border-[#13284A] p-10 text-center font-epic text-3xl text-textMain hover:border-accentGreen transition-all rounded-xl relative overflow-hidden group">
+                                    <div class="absolute inset-0 bg-accentGreen/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                    <i class="fa-solid fa-thumbs-up text-4xl text-textMuted group-hover:text-accentGreen block mb-6 transition-colors"></i>
+                                    <span class="tracking-widest uppercase relative z-10">${d.opt1}</span>
+                                </button>
+                                <button onclick="selectHotTake(this, false)" class="hot-take-btn flex-1 bg-panelDark border-2 border-[#13284A] p-10 text-center font-epic text-3xl text-textMain hover:border-accentRed transition-all rounded-xl relative overflow-hidden group">
+                                    <div class="absolute inset-0 bg-accentRed/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                                    <i class="fa-solid fa-thumbs-down text-4xl text-textMuted group-hover:text-accentRed block mb-6 transition-colors"></i>
+                                    <span class="tracking-widest uppercase relative z-10">${d.opt2}</span>
+                                </button>
+                            </div>
+
+                            <button id="confirm-hottake-btn" onclick="confirmHotTake()" class="btn-hud px-16 py-4 rounded text-xl opacity-50 pointer-events-none transition-all hidden">SUBMIT OPINION</button>
+
+                            <div id="follow-up-box" class="hidden w-full max-w-3xl">
+                                ${buildSpeakingPrompt(d.followUpQ, d.starter)}
+                            </div>
+                        </div>`;
+                    break;
+                case 'debate':
+                    content = `
+                        <div class="w-full max-w-4xl mx-auto text-center fade-in h-full flex flex-col justify-center items-center">
+                            <h2 class="font-epic text-3xl tracking-widest text-accentNeon mb-8 uppercase bg-[#13284A]/30 px-6 py-2 border border-accentNeon rounded">${d.title}</h2>
+                            <div class="ws-panel p-12 md:p-16 mb-10 relative overflow-hidden w-full rounded-xl">
+                                <div class="absolute -left-10 -top-10 text-9xl text-[#13284A] opacity-30"><i class="fa-solid fa-quote-left"></i></div>
+                                <p class="font-ui text-3xl md:text-4xl leading-relaxed text-textMain mb-10 font-bold relative z-10">"${d.q}"</p>
+                                <p class="font-epic text-accentGold text-3xl tracking-widest uppercase relative z-10">"${d.starter}"</p>
+                            </div>
+                            <p class="font-ui text-textMuted text-xs font-bold animate-pulse uppercase tracking-[0.2em]"><i class="fa-solid fa-satellite-dish mr-2"></i> Broadcast Live to Studio</p>
+                        </div>`;
+                    break;
+                case 'matchVocab':
+                    content = `
+                        <div class="w-full max-w-4xl mx-auto fade-in">
+                            <h2 class="font-epic text-5xl text-textMain mb-12 text-center uppercase tracking-widest">${d.title}</h2>
+                            <div class="flex flex-col md:flex-row gap-8">
+                                <div class="w-full md:w-1/3 flex flex-col gap-4" id="vocab-bank">
+                                    ${[...d.pairs].sort(()=>Math.random()-0.5).map(p => `
+                                        <button onclick="selectVocab(this)" class="vocab-pill bg-panelDark border border-[#13284A] p-5 font-epic text-2xl text-textMain hover:border-accentNeon transition-colors rounded shadow-md tracking-widest uppercase" data-word="${p.w}">${p.w}</button>
+                                    `).join('')}
+                                </div>
+                                <div class="w-full md:w-2/3 flex flex-col gap-4">
+                                    ${[...d.pairs].sort(()=>Math.random()-0.5).map((p, i) => `
+                                        <div class="bg-panelDark border border-[#13284A] p-4 shadow-sm flex items-center gap-6 rounded">
+                                            <div class="vocab-drop w-48 h-16 border border-dashed border-[#3A506B] flex items-center justify-center cursor-pointer bg-[#050B14] transition-colors rounded" onclick="dropVocab(this, '${p.w}')"></div>
+                                            <p class="font-ui text-sm text-textMuted flex-1 font-bold leading-relaxed">"${p.d}"</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>`;
+                    break;
+                case 'dataBrief':
+                    content = `
+                        <div class="w-full max-w-4xl mx-auto fade-in">
+                            <h2 class="font-epic text-4xl text-textMain mb-8 tracking-widest uppercase border-b border-[#13284A] inline-block pb-2"><i class="fa-solid fa-folder-open text-accentNeon mr-3"></i> ${d.title}</h2>
+                            
+                            <div class="flex flex-col md:flex-row gap-6 mb-8">
+                                <div class="flex-1 bg-panelDark border border-[#13284A] p-6 text-center rounded relative overflow-hidden">
+                                    <div class="absolute bottom-0 left-0 w-full h-1 bg-accentGold"></div>
+                                    <p class="font-epic text-5xl text-accentGold mb-1 stat-glow">${d.stat1}</p>
+                                    <p class="font-ui text-[10px] text-textMuted uppercase font-bold tracking-[0.2em]">${d.label1}</p>
+                                </div>
+                                <div class="flex-1 bg-panelDark border border-[#13284A] p-6 text-center rounded relative overflow-hidden">
+                                    <div class="absolute bottom-0 left-0 w-full h-1 bg-accentNeon"></div>
+                                    <p class="font-epic text-5xl text-accentNeon mb-1 stat-glow">${d.stat2}</p>
+                                    <p class="font-ui text-[10px] text-textMuted uppercase font-bold tracking-[0.2em]">${d.label2}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="ws-panel p-8 mb-8 border-l-2 border-accentNeon">
+                                <p class="font-ui text-xl text-textMain font-medium leading-relaxed">${d.text}</p>
+                            </div>
+                            
+                            <div class="w-full">
+                                ${buildSpeakingPrompt(d.followUpQ, d.starter)}
+                            </div>
+                        </div>`;
+                    break;
+                case 'tacticalBoard':
+                    let shuffled = [...d.blocks].sort(()=>Math.random()-0.5);
+                    content = `
+                        <div class="w-full max-w-4xl mx-auto fade-in text-center">
+                            <h2 class="font-epic text-5xl text-textMain mb-8 uppercase tracking-widest">${d.title}</h2>
+                            
+                            <div id="decoder-ans" class="min-h-[140px] bg-[#050B14] border border-[#13284A] rounded-lg p-6 mb-10 flex flex-wrap gap-4 justify-center items-center shadow-inner relative overflow-hidden">
+                                <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMCwgMjQwLCAyNTUsIDAuMSkiLz48L3N2Zz4=')] opacity-50"></div>
+                                <div id="decoder-placeholder" class="relative z-10 text-[#3A506B] font-epic text-2xl tracking-widest"><i class="fa-solid fa-server mr-2"></i> Assemble Data Sequence</div>
+                            </div>
+                            
+                            <div id="decoder-bank" class="flex flex-wrap gap-4 justify-center mb-12">
+                                ${shuffled.map(w => `<button onclick="moveBlock(this)" class="bg-panelDark border border-[#3A506B] text-textMain font-ui font-bold px-6 py-3 text-lg rounded relative z-10 hover:border-accentNeon hover:text-accentNeon transition-colors uppercase tracking-wider">${w}</button>`).join('')}
+                            </div>
+                            
+                            <button id="verify-btn" onclick="checkDecoder('${d.correct}')" class="btn-hud px-16 py-4 rounded text-xl">VALIDATE SYNTAX</button>
+                            
+                            <div id="decoder-followup" class="hidden mt-8">
+                                ${buildSpeakingPrompt(d.followUpQ, d.starter)}
+                            </div>
+                        </div>`;
+                    break;
+                case 'shift':
+                    content = `
+                        <div class="w-full text-center fade-in flex flex-col items-center justify-center h-full">
+                            <div class="bg-accentRed text-white px-4 py-1 rounded font-epic text-xl animate-pulse mb-6 tracking-widest uppercase">BREAKING NEWS</div>
+                            <h1 class="font-epic text-6xl md:text-8xl text-accentRed mb-6 tracking-widest uppercase stat-glow">${d.title}</h1>
+                            <div class="max-w-2xl mx-auto text-center ws-panel p-8 rounded border border-accentRed mb-12">
+                                <p class="font-ui text-xl text-textMain font-bold leading-relaxed">${d.desc}</p>
+                            </div>
+                            <button onclick="nav(1)" class="btn-hud px-16 py-4 rounded text-xl" style="color: #FF003C; border-color: #FF003C; box-shadow: none;">UPDATE MODELS</button>
+                        </div>`;
+                    break;
+                case 'lever':
+                    content = `
+                        <div class="w-full max-w-5xl mx-auto fade-in text-center flex flex-col items-center justify-center h-full">
+                            <h2 class="font-epic text-5xl text-textMain mb-12 tracking-widest uppercase">${d.title}</h2>
+                            
+                            <div class="flex items-center justify-between w-full bg-panelDark p-12 border border-[#13284A] rounded mb-12 shadow-xl">
+                                <div class="w-5/12 text-right pr-8 border-r border-[#13284A]">
+                                    <p id="lvr-c-a" class="font-epic text-textMuted text-xl tracking-widest mb-2 transition-opacity uppercase">${d.conceptA}</p>
+                                    <p id="lvr-t-a" class="font-ui text-2xl text-textMain font-bold transition-opacity">${d.textA}</p>
+                                </div>
+                                
+                                <div class="w-2/12 flex justify-center absolute left-1/2 -translate-x-1/2 z-10">
+                                    <div class="lever-track" id="grammar-lever" onclick="toggleLever()">
+                                        <div class="lever-thumb"></div>
+                                    </div>
+                                </div>
+
+                                <div class="w-5/12 text-left pl-8 border-l border-[#13284A]">
+                                    <p id="lvr-c-b" class="font-epic text-accentNeon text-xl tracking-widest mb-2 opacity-30 transition-opacity uppercase">${d.conceptB}</p>
+                                    <p id="lvr-t-b" class="font-ui text-2xl text-accentNeon font-bold opacity-30 transition-opacity stat-glow">${d.textB}</p>
+                                </div>
+                            </div>
+
+                            <div class="bg-[#050B14] border border-[#3A506B] p-6 max-w-3xl rounded">
+                                <p class="font-ui text-sm text-textMuted font-bold leading-relaxed tracking-widest uppercase"><i class="fa-solid fa-code-branch text-accentNeon mr-3"></i> ${d.rule}</p>
+                            </div>
+                        </div>`;
+                    state.mechanics.leverState = false;
+                    break;
+                case 'mcqVar':
+                    content = `
+                        <div class="w-full max-w-4xl mx-auto fade-in flex flex-col items-center">
+                            <h2 class="font-epic text-4xl text-textMain mb-6 tracking-widest uppercase">${d.title}</h2>
+                            
+                            <div class="boardroom-screen w-full max-w-3xl aspect-video mb-10 flex flex-col items-center justify-center p-8 text-center relative">
+                                <div id="var-result" class="absolute inset-0 flex items-center justify-center font-epic text-6xl z-20 opacity-0 transition-opacity pointer-events-none tracking-widest uppercase font-bold bg-[#0A152A]/90 backdrop-blur-sm"></div>
+                                <p class="font-ui text-3xl font-bold text-white relative z-10 mb-10 leading-relaxed">"${d.q}"</p>
+                                
+                                <div class="flex flex-wrap justify-center gap-4 relative z-10 w-full" id="var-options">
+                                    ${d.options.map((opt, i) => `
+                                        <button onclick="checkVar(this, ${i}, ${d.correct})" class="flex-1 min-w-[150px] bg-[#050B14] border border-[#13284A] text-textMuted font-epic text-2xl py-4 rounded hover:border-accentNeon hover:text-accentNeon transition-colors uppercase tracking-widest">${opt}</button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            
+                            <div id="follow-up-box" class="hidden w-full max-w-3xl">
+                                ${buildSpeakingPrompt(d.followUpQ, d.starter)}
+                            </div>
+                        </div>`;
+                    break;
+                case 'rapidFire':
+                    content = `
+                        <div class="w-full max-w-3xl mx-auto fade-in text-center flex flex-col items-center">
+                            <div class="bg-accentRed text-white px-6 py-1 rounded font-epic text-2xl animate-pulse mb-6 tracking-widest uppercase"><i class="fas fa-microphone-lines mr-2"></i> LIVE ON AIR</div>
+                            <h2 class="font-epic text-5xl text-textMain mb-4 uppercase tracking-widest">${d.title}</h2>
+                            <p class="font-ui text-textMuted font-bold mb-10 text-sm uppercase tracking-widest">${d.instruction}</p>
+                            
+                            <div class="ws-panel w-full p-10 rounded border-l-4 border-accentRed mb-10">
+                                <p class="font-ui text-3xl font-bold text-textMain leading-relaxed">"${d.q}"</p>
+                            </div>
+                            
+                            <button onclick="answerLiveStream(this)" class="btn-hud px-16 py-4 rounded text-xl">SUBMIT ANSWER</button>
+                            
+                            <div id="live-followup" class="hidden mt-8 w-full">
+                                ${buildSpeakingPrompt('Ask the panel a question now!', '"Panel, what if..."')}
+                            </div>
+                        </div>`;
+                    break;
+                case 'qRoulette':
+                    content = `
+                        <div class="w-full max-w-4xl mx-auto fade-in text-center flex flex-col items-center">
+                            <p class="font-ui text-textMuted font-bold mb-4 uppercase text-xs tracking-widest"><i class="fa-solid fa-arrows-spin mr-2"></i> ${d.instruction}</p>
+                            <h2 class="font-epic text-6xl text-textMain mb-10 tracking-widest uppercase">${d.title}</h2>
+                            
+                            <div class="w-full max-w-3xl mb-12 h-48 flex items-center justify-center overflow-hidden relative bg-[#050B14] border border-[#13284A] rounded shadow-inner">
+                                <h3 id="roulette-text" class="font-ui text-2xl md:text-3xl text-accentNeon font-bold relative z-20 transition-all duration-75 text-center px-8">Initialize Database to Load Question</h3>
+                            </div>
+                            
+                            <button id="spin-btn" onclick="spinRoulette(${state.step})" class="font-epic text-2xl btn-hud px-20 py-4 rounded">INITIALIZE</button>
+                            
+                            <div id="roulette-followup" class="hidden w-full">
+                                ${buildSpeakingPrompt('Now, ask the Director a question!', '"What is your projection on..."')}
+                            </div>
+                        </div>`;
+                    break;
+                case 'boardroomPitch':
+                    content = `
+                        <div class="w-full max-w-4xl mx-auto fade-in text-center flex flex-col items-center">
+                            <h2 class="font-epic text-5xl text-textMain mb-4 tracking-widest uppercase">${d.title}</h2>
+                            <p class="font-ui text-accentGold font-bold mb-10 uppercase text-xs tracking-widest">${d.prompt}</p>
+                            
+                            <div class="boardroom-screen w-full p-10 mb-12 flex flex-col md:flex-row items-center gap-8">
+                                <div class="w-24 h-24 rounded-full bg-[#050B14] flex items-center justify-center shrink-0 border border-[#3A506B]">
+                                    <i class="fa-solid fa-user-tie text-4xl text-textMuted"></i>
+                                </div>
+                                <div class="text-left flex-1 relative z-10">
+                                    <p class="font-epic text-accentGold tracking-widest text-2xl mb-2 uppercase">${d.investor}</p>
+                                    <p class="font-ui text-xl font-bold text-textMain leading-relaxed">"${d.q}"</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex flex-col items-center justify-center mb-6">
+                                <button id="mic-btn" onclick="togglePressMic()" class="w-24 h-24 rounded-full bg-[#0A152A] border-2 border-[#13284A] hover:border-accentNeon transition-all group flex items-center justify-center shadow-inner relative overflow-hidden">
+                                    <i class="fa-solid fa-microphone text-4xl text-textMuted group-hover:text-accentNeon transition-colors relative z-10" id="mic-icon"></i>
+                                    <div class="absolute inset-0 bg-accentRed opacity-0 group-[.recording]:opacity-30 transition-opacity"></div>
+                                </button>
+                                <p id="mic-status" class="font-ui text-textMuted font-bold uppercase text-[10px] tracking-[0.3em] mt-6">Engage Audio</p>
+                            </div>
+                        </div>`;
+                    break;
+                case 'crossroads':
+                    content = `
+                        <div class="w-full max-w-5xl mx-auto fade-in text-center">
+                            <p class="font-epic text-accentGold text-2xl mb-2 uppercase tracking-widest">Executive Decision</p>
+                            <h2 class="font-epic text-6xl text-textMain mb-10 tracking-widest uppercase">${d.title}</h2>
+                            <div class="p-10 mb-12 max-w-3xl mx-auto text-center border border-[#13284A] bg-[#0A152A] rounded">
+                                <p class="font-ui text-2xl text-textMain font-bold leading-relaxed">"${d.dilemma}"</p>
+                            </div>
+                            
+                            <div class="flex flex-col md:flex-row justify-center gap-6 px-4">
+                                <button onclick="triggerPraise('DECISION RECORDED', 'MODELS UPDATED'); nav(1)" class="flex-1 py-10 bg-[#050B14] border border-[#13284A] rounded hover:border-accentNeon hover:bg-accentNeon/5 group transition-all relative">
+                                    <span class="font-epic text-3xl text-textMain group-hover:text-accentNeon block mb-2 tracking-widest uppercase">${d.opt1}</span>
+                                    <span class="font-ui font-bold text-textMuted text-[10px] tracking-[0.2em] uppercase">"I would choose..."</span>
+                                </button>
+                                <button onclick="triggerPraise('DECISION RECORDED', 'MODELS UPDATED'); nav(1)" class="flex-1 py-10 bg-[#050B14] border border-[#13284A] rounded hover:border-accentNeon hover:bg-accentNeon/5 group transition-all relative">
+                                    <span class="font-epic text-3xl text-textMain group-hover:text-accentNeon block mb-2 tracking-widest uppercase">${d.opt2}</span>
+                                    <span class="font-ui font-bold text-textMuted text-[10px] tracking-[0.2em] uppercase">"I would choose..."</span>
+                                </button>
+                            </div>
+                        </div>`;
+                    break;
+                case 'homework':
+                    content = `
+                        <div class="w-full max-w-md mx-auto fade-in text-center flex flex-col items-center bg-panelDark p-12 border-t-4 border-accentNeon rounded shadow-2xl">
+                            <i class="fa-solid fa-mobile-screen-button text-6xl text-accentNeon mb-6 stat-glow"></i>
+                            <h2 class="font-epic text-4xl text-textMain mb-4 tracking-widest uppercase">${d.title}</h2>
+                            <p class="font-ui text-textMuted text-xs font-bold leading-relaxed mb-10 uppercase tracking-widest">${d.desc}</p>
+                            <a href="#" class="w-full btn-hud py-4 rounded text-lg inline-block">LAUNCH ${d.appName}</a>
+                        </div>`;
+                    break;
+                case 'curtain':
+                    content = `
+                        <div class="w-full max-w-3xl mx-auto fade-in text-center">
+                            <div class="inline-block mb-8">
+                                <i class="fa-solid fa-chart-line text-9xl text-accentNeon stat-glow"></i>
+                            </div>
+                            <h1 class="font-epic text-6xl md:text-8xl text-textMain mb-6 tracking-widest uppercase">${d.title}</h1>
+                            <p class="font-ui text-sm text-textMuted font-bold mb-12 uppercase leading-relaxed max-w-xl mx-auto tracking-widest">${d.desc}</p>
+                            
+                            <div class="bg-[#050B14] p-8 inline-block min-w-[300px] mb-16 rounded border border-[#13284A]">
+                                <p class="font-ui text-[10px] text-textMuted mb-2 uppercase font-bold tracking-[0.4em]">Final Accuracy Rating</p>
+                                <p class="font-epic text-7xl text-accentNeon stat-glow">${state.xp}</p>
+                            </div>
+                            
+                            <br>
+                            <button onclick="location.reload()" class="font-ui text-textMuted text-xs font-bold hover:text-white transition-colors uppercase tracking-[0.3em]">Log Out System</button>
+                        </div>`;
+                    break;
+            }
+
+            container.innerHTML = content;
+        }
+
+        // --- SPECIFIC MECHANICS LOGIC ---
+        
+        function registerID() {
+            let val = document.getElementById('id-input').value.trim();
+            if(val) {
+                state.studentName = val;
+                triggerPraise('AUTHENTICATED', 'ACCESS GRANTED');
+                setTimeout(() => nav(1), 1500);
+            }
+        }
+
+        let selectedHotTake = null;
+        function selectHotTake(btn, isOpt1) {
+            const btns = document.querySelectorAll('.hot-take-btn');
+            btns.forEach(b => {
+                b.classList.remove('border-accentGreen', 'border-accentRed');
+                b.classList.add('border-[#13284A]');
+            });
+            
+            btn.classList.remove('border-[#13284A]');
+            btn.classList.add(isOpt1 ? 'border-accentGreen' : 'border-accentRed');
+            
+            selectedHotTake = isOpt1;
+            const confirmBtn = document.getElementById('confirm-hottake-btn');
+            confirmBtn.classList.remove('hidden', 'opacity-50', 'pointer-events-none');
+        }
+
+        function confirmHotTake() {
+            if(selectedHotTake === null) return;
+            const confirmBtn = document.getElementById('confirm-hottake-btn');
+            confirmBtn.classList.add('hidden');
+            
+            const btns = document.querySelectorAll('.hot-take-btn');
+            btns.forEach(b => b.classList.add('pointer-events-none', 'opacity-50'));
+            
+            triggerPraise('OPINION LOGGED', 'DEBATE STARTED');
+            const fu = document.getElementById('follow-up-box');
+            if(fu) fu.classList.remove('hidden');
+        }
+
+        // VAR B1 Logic
+        function checkVar(btn, selectedIndex, correctIndex) {
+            const container = document.getElementById('var-options');
+            const overlay = document.getElementById('var-result');
+            
+            Array.from(container.children).forEach(b => b.disabled = true);
+            
+            if(selectedIndex === correctIndex) {
+                overlay.innerText = "DATA CORRECT";
+                overlay.style.color = "#39FF14";
+                overlay.style.opacity = 1;
+                btn.classList.replace('border-[#13284A]', 'border-accentGreen');
+                btn.classList.add('text-accentGreen');
+                
+                triggerPraise('PREDICTION TRUE', 'CORRECT GRAMMAR');
+                setTimeout(() => { overlay.style.opacity = 0; }, 2000);
+                
+                const fu = document.getElementById('follow-up-box');
+                if(fu) fu.classList.remove('hidden');
+            } else {
+                overlay.innerText = "DATA INVALID";
+                overlay.style.color = "#FF003C";
+                overlay.style.opacity = 1;
+                btn.classList.replace('border-[#13284A]', 'border-accentRed');
+                
+                takeDamage();
+                setTimeout(() => { overlay.style.opacity = 0; 
+                    btn.classList.replace('border-accentRed', 'border-[#13284A]');
+                    Array.from(container.children).forEach(b => b.disabled = false);
+                }, 2000);
+            }
+        }
+
+        let selectedPill = null;
+        function selectVocab(el) {
+            if(selectedPill) selectedPill.classList.remove('border-accentNeon', 'text-accentNeon');
+            selectedPill = el;
+            el.classList.add('border-accentNeon', 'text-accentNeon');
+        }
+        function dropVocab(slot, correctWord) {
+            if(!selectedPill) return;
+            if(selectedPill.getAttribute('data-word') === correctWord) {
+                slot.innerHTML = `<span class="font-epic text-2xl text-accentNeon tracking-widest uppercase">${correctWord}</span>`;
+                slot.classList.replace('border-dashed', 'border-solid');
+                slot.classList.replace('border-[#3A506B]', 'border-accentNeon');
+                slot.classList.replace('bg-[#050B14]', 'bg-accentNeon/10');
+                selectedPill.style.display = 'none';
+                selectedPill = null;
+                const total = document.querySelectorAll('.vocab-drop').length;
+                const done = document.querySelectorAll('.vocab-drop.border-accentNeon').length;
+                if(total === done) triggerPraise('MAPPED!', 'GLOSSARY COMPLETE');
+            } else {
+                takeDamage();
+            }
+        }
+
+        function moveBlock(btn) {
+            const ans = document.getElementById('decoder-ans');
+            const bank = document.getElementById('decoder-bank');
+            const placeholder = document.getElementById('decoder-placeholder');
+            
+            if(btn.parentElement === bank) {
+                ans.appendChild(btn);
+                btn.classList.replace('bg-panelDark', 'bg-transparent');
+                if(placeholder) placeholder.style.display = 'none';
+            } else {
+                bank.appendChild(btn);
+                btn.classList.replace('bg-transparent', 'bg-panelDark');
+                if(ans.querySelectorAll('button').length === 0 && placeholder) placeholder.style.display = 'block';
+            }
+        }
+        
+        function checkDecoder(correctStr) {
+            const current = Array.from(document.getElementById('decoder-ans').querySelectorAll('button')).map(b => b.innerText).join(' ');
+            if(current.toUpperCase() === correctStr.toUpperCase()) {
+                document.getElementById('decoder-ans').style.borderColor = '#00F0FF';
+                document.getElementById('decoder-ans').style.boxShadow = 'inset 0 0 20px rgba(0,240,255,0.2)';
+                document.getElementById('verify-btn').classList.add('hidden');
+                const fu = document.getElementById('decoder-followup');
+                if(fu) fu.classList.remove('hidden');
+                triggerPraise('SYNTAX VALID', 'SEQUENCE COMPLETE');
+            } else {
+                takeDamage();
+            }
+        }
+
+        function toggleLever() {
+            const track = document.getElementById('grammar-lever');
+            state.mechanics.leverState = !state.mechanics.leverState;
+            const [ca, ta, cb, tb] = ['lvr-c-a', 'lvr-t-a', 'lvr-c-b', 'lvr-t-b'].map(id => document.getElementById(id));
+            if(state.mechanics.leverState) {
+                track.classList.add('toggled');
+                ca.classList.add('opacity-30'); ta.classList.add('opacity-30');
+                cb.classList.remove('opacity-30'); tb.classList.remove('opacity-30');
+            } else {
+                track.classList.remove('toggled');
+                ca.classList.remove('opacity-30'); ta.classList.remove('opacity-30');
+                cb.classList.add('opacity-30'); tb.classList.add('opacity-30');
+            }
+        }
+
+        function answerLiveStream(btn) {
+            btn.classList.add('hidden');
+            document.getElementById('live-followup').classList.remove('hidden');
+            triggerPraise('BROADCAST SUCCESS!', 'RATING INCREASED');
+        }
+
+        let rouletteSpinning = false;
+        function spinRoulette(stepIndex) {
+            if(rouletteSpinning) return;
+            rouletteSpinning = true;
+            const textEl = document.getElementById('roulette-text'); const btn = document.getElementById('spin-btn'); const fu = document.getElementById('roulette-followup');
+            const qList = lesson[stepIndex].questions;
+            btn.classList.add('opacity-50', 'pointer-events-none'); fu.classList.add('hidden'); textEl.classList.replace('text-accentNeon', 'text-textMuted');
+            let spins = 0; const maxSpins = 20;
+            const interval = setInterval(() => {
+                textEl.innerText = qList[Math.floor(Math.random() * qList.length)]; spins++;
+                if(spins >= maxSpins) {
+                    clearInterval(interval);
+                    textEl.innerText = `"${qList[Math.floor(Math.random() * qList.length)]}"`; textEl.classList.replace('text-textMuted', 'text-accentNeon');
+                    btn.innerText = "I ANSWERED"; btn.classList.remove('opacity-50', 'pointer-events-none');
+                    btn.onclick = () => { fu.classList.remove('hidden'); btn.classList.add('hidden'); triggerPraise('ANALYSIS LOGGED!', 'GOOD WORK'); };
+                    rouletteSpinning = false;
+                }
+            }, 80);
+        }
+
+        function togglePressMic() {
+            const btn = document.getElementById('mic-btn'); 
+            const icon = document.getElementById('mic-icon'); 
+            const status = document.getElementById('mic-status');
+            
+            if(btn.classList.contains('recording')) {
+                btn.classList.remove('recording', 'border-accentRed'); 
+                btn.classList.add('border-accentNeon');
+                
+                icon.classList.replace('fa-stop', 'fa-check'); 
+                icon.classList.replace('text-accentRed', 'text-accentNeon');
+                
+                status.innerText = "PITCH RECORDED"; 
+                status.classList.replace('text-accentRed', 'text-accentNeon');
+                
+                triggerPraise('STRONG PITCH!', 'INVESTORS IMPRESSED');
+            } else if(!btn.classList.contains('border-accentNeon')) {
+                btn.classList.add('recording', 'border-accentRed'); 
+                btn.classList.remove('border-[#13284A]');
+                
+                icon.classList.replace('fa-microphone', 'fa-stop'); 
+                icon.classList.replace('text-textMuted', 'text-accentRed');
+                
+                status.innerText = "RECORDING... TAP TO STOP"; 
+                status.classList.replace('text-textMuted', 'text-accentRed');
+            }
+        }
+
+        // --- CONFETTI ENGINE ---
+        function shootConfetti() {
+            const cCanvas = document.createElement('canvas'); cCanvas.style.position = 'fixed'; cCanvas.style.inset = 0; cCanvas.style.pointerEvents = 'none'; cCanvas.style.zIndex = 9999; document.body.appendChild(cCanvas);
+            const cCtx = cCanvas.getContext('2d'); cCanvas.width = window.innerWidth; cCanvas.height = window.innerHeight;
+            const pieces = []; const colors = ['#00F0FF', '#39FF14', '#FFFFFF']; // Cyan, Green, White
+            for(let i=0; i<60; i++) pieces.push({ x: cCanvas.width/2, y: cCanvas.height/2+100, vx: (Math.random()-0.5)*20, vy: (Math.random()-1)*20-5, size: Math.random()*10+5, color: colors[Math.floor(Math.random()*colors.length)], rot: Math.random()*360, rotSpeed: (Math.random()-0.5)*10 });
+            function animateC() {
+                cCtx.clearRect(0, 0, cCanvas.width, cCanvas.height); let active = false;
+                pieces.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.5; p.rot += p.rotSpeed; if(p.y < cCanvas.height) active = true; cCtx.save(); cCtx.translate(p.x, p.y); cCtx.rotate(p.rot*Math.PI/180); cCtx.fillStyle = p.color; cCtx.fillRect(-p.size/2, -p.size/2, p.size, p.size); cCtx.restore(); });
+                if(active) requestAnimationFrame(animateC); else document.body.removeChild(cCanvas);
+            }
+            animateC();
+        }
+
+        window.onload = () => { updateHUD(); };
+    </script>
+</body>
+</html>
